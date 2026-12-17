@@ -113,6 +113,34 @@ function listOverdue() {
   };
 }
 
+function normalizeText(text) {
+  return String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+function findBooks(keyword) {
+  const query = normalizeText(keyword);
+  if (!query) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js find <từ khóa>'] };
+  }
+  const books = readData('books');
+  const loans = readData('loans');
+  const matches = books.filter(
+    b => normalizeText(b.name).includes(query) || normalizeText(b.author).includes(query)
+  );
+  if (!matches.length) {
+    return { code: 0, lines: ['Không tìm thấy sách phù hợp'] };
+  }
+  return {
+    code: 0,
+    lines: matches.map(b => formatBookLine(b, loans)),
+  };
+}
+
 module.exports = {
   availableCopies,
   formatBookLine,
@@ -122,4 +150,6 @@ module.exports = {
   borrowBook,
   returnBook,
   listOverdue,
+  normalizeText,
+  findBooks,
 };
